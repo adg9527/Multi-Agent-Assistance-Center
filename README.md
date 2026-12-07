@@ -1,115 +1,70 @@
-# Agent Hub
+# Agent Hub · 研发事件的 Agent 编排与运维控制面
 
-邮件 / GitLab 事件 → RabbitMQ → **JEV 判断** → 按复杂度路由到「聪明模型」或「轻量模型」的 agent 消费者。
+把 GitLab 和邮件事件送到合适的模型，并把需要人工判断的结果交给任务板。每次分流保留理由，通知失败可以追踪和重试。
 
-## 链路
+Agent Hub routes engineering events through RabbitMQ to tiered model workers. The local demo exposes the routing decision and worker result for one synthetic issue.
 
-```
-GitLab Webhook ─┐
-                ├─▶ raw.<source>.<kind> ──▶ events.normalize
-IMAP 轮询 ──────┘                              │ normalized.<source>.<kind>
-                                               ▼
-                                         events.dispatch   (过滤噪声)
-                                               │ decision-01
-                                               ▼
-                                          decision.inbox    (JEV 判题)
-                                               │ task.worker.<model>.<kind>
-                                               ▼
-                                            agent.tasks ──▶ worker.claude.inbox   (complex)
-                                                        └──▶ worker.command.tasks   (simple)
+```mermaid
+flowchart LR
+  G[GitLab webhook] --> Q[RabbitMQ]
+  E[IMAP 邮件] --> Q
+  Q --> N[标准化与过滤] --> J[JEV 事件复杂度判定器]
+  J --> F[轻量 Worker]
+  J --> S[复杂 Worker]
+  F --> R[结果事件]
+  S --> R
+  R --> H[需要人工处理时登记任务]
+  H --> B[决策归档与通知重试]
 ```
 
-每个环节同时投递一份到 `audit.events`，失败消息进 `agent.dead-letter`。
+## 运行演示
 
-## 管理层（继承自大管家）
+安装 Docker Compose，在仓库根目录执行。首次运行需要拉取镜像和依赖。
 
-`decide` 之后除了把任务交给 worker，还长出一层「管理逻辑」，承接原 `workspace-luyh` 大管家的职责：
-
-```
-worker ──needs_human──▶ Hub ──┬─ board      任务板（tasks/open.md、board.json）
-                              ├─ reports    汇报登记与决策记录
-                              ├─ outbox     推送队列（先落盘，失败重试）
-                              ├─ incidents  异常台账（现象/影响/修复方案）
-                              └─ patrol     巡检（重发、催办、异常自查）
+```sh
+docker compose up --build -d
+docker compose logs -f demo
 ```
 
-- **任务板**：一个来源一件事一张卡（Plane 编号、MR `!n`、事件 key），多个 AI 的方案挂到同一张卡上；P3 且无方案的不显示。
-- **决策**：`adopt` 把选中方案记入 `decisions/adopted/`，其余自动进 `decisions/backup/` 并在卡上结案；`reject` 整案进 `decisions/rejected/`。
-- **推送队列**：消息先写盘再发送，失败按 `OUTBOX_RETRY_MINUTES` 重试；`OUTBOX_MAX_ATTEMPTS=0` 表示永不放弃，超限才进 `outbox/failed/` 并升级为异常。
-- **异常台账**：同一触发键去重并累计次数，告警有冷却；巡检发现恢复会自动 `resolve`。
-- **状态位置**：默认 `$STATE_DIR/management/`（`MANAGEMENT_DIR` 可改）。
+demo 自动发送合成 GitLab issue，等待同一事件的判题和执行结果后退出。默认使用规则判题和回显 Worker，整个演示无需 API key。重放用 `docker compose run --rm demo`。下图按实际运行输出逐步回放。[运行记录](docs/assets/terminal.txt)
 
-```bash
-python -m agent_hub.cli status                     # 大盘：汇报/任务板/队列/异常
-python -m agent_hub.cli board list                 # 未完成任务
-python -m agent_hub.cli reports list               # 待决策清单
-python -m agent_hub.cli decision adopt RPT-xxx A --note "低风险"
-python -m agent_hub.cli decision reject RPT-xxx --note "不做了"
-python -m agent_hub.cli outbox stats               # 推送队列
-python -m agent_hub.cli outbox retry-all           # 重发死信
-python -m agent_hub.cli incidents list             # 未解决异常
-python -m agent_hub.cli incidents resolve INC-xxx --note "已修复"
-python -m agent_hub.cli patrol                     # 手动跑一轮巡检
+![Webhook、判题和执行结果回放](docs/assets/demo.gif)
+
+## 实测结果
+
+| 条件 | 本次结果 | 复核 |
+|---|---|---|
+| 24 个合成路由样例，8 个留出 | 留出集全送复杂档命中 4/8，启用策略后 7/8。开发集 15/16 | [原始逐例结果](bench/results/routing.json) |
+| 留出集规则判题与策略，本地 40 次计时 | 中位数 15.7 µs，P95 26.8 µs | [评测口径](docs/evaluation.md) |
+| Compose 中串行发送 20 条 webhook，确认对应结果 | 20/20 完成，P95 368.42 ms，1.92 条/秒。首次请求 5.73 秒，计入总耗时 | [原始延迟](bench/results/pipeline.json) |
+| 暂停复杂 Worker，入队后启动 | [单次恢复演练记录](bench/results/recovery.json) | [复现步骤](docs/runbook.md) |
+
+`python -m bench.routing` 重跑路由实验，`docker compose exec fast python -m bench.pipeline` 重跑端到端测量。端到端样本使用默认 0.2 秒模拟处理延时，串行速率描述此工作负载。人工节时、真实任务验收、跨 Agent 接管、记忆和 RAG 的指标定义见[评测设计](docs/evaluation.md)。
+
+## 管理面与可靠性
+
+消息发布确认、消费 ACK、重投和死信队列覆盖不同故障阶段。管理层把同一来源的任务聚合到一张卡，记录采纳与驳回，保存失败通知和重发状态。事件去重采用有期限的本地记录。部署边界和故障窗口见[设计说明](docs/design.md)。
+
+```sh
+docker compose exec fast python -m agent_hub.cli status
+docker compose exec fast python -m agent_hub.cli board list
+docker compose exec fast python -m agent_hub.cli incidents list
 ```
 
-`cli all` 默认同时跑巡检线程（`--no-patrol` 关闭，`--patrol-seconds` 调间隔）。
+![CLI 管理大盘的真实输出](docs/assets/status.png)
 
-## 快速开始
+## 开发与模型接入
 
-```bash
-cp .env.example .env          # 填 AMQP_URL 等
-pip install -r requirements.txt
+支持 Python 3.11 及以上。`uv sync --frozen` 安装锁定环境；也可用 `python -m pip install --require-hashes -r requirements.txt`。测试用 `python -m unittest discover`。CI 检查 Ruff、mypy、pytest、覆盖率及 Compose 冒烟。
 
-python -m agent_hub.cli declare              # 幂等创建交换机/队列/绑定
-python -m agent_hub.cli all                  # 单进程跑全链路（开发用）
-python -m agent_hub.cli publish --source gitlab --kind merge_request \
-    --title "rewrite auth middleware" --body "security + migration" --labels security
-python -m agent_hub.cli peek --queue audit.events --limit 5
-```
+设置 `JEV_BACKEND=openai` 与 `WORKER_BACKEND=openai` 可使用兼容 Chat Completions 的模型进行判题和分析。Worker 发送来源、类型、标题与正文，返回摘要、建议动作及人工介入标志。真实模型实验入口是 `python -m bench.live`。[配置与实验步骤](docs/runbook.md) · [配置示例](.env.example)
 
-## 一键启动脚本（Windows）
+| 路径 | 内容 |
+|---|---|
+| agent_hub/sources、stages | 事件接入、过滤、判题与 Worker |
+| agent_hub/management | 任务板、决策、通知、异常和巡检 |
+| launcher | Windows 组件与 Agent 终端启动器 |
+| bench | 评测输入、实验代码和原始结果 |
+| docs | [运行手册](docs/runbook.md)、[架构](docs/design.md)、[路由决策记录](docs/adr/0001-routing-baseline.md) |
 
-| 入口 | 作用 |
-| --- | --- |
-| `1-start-components.cmd` | 交互式选择要启动的组件（declare / ingest / normalize / dispatch / decide / worker…），每个组件独立窗口 |
-| `2-start-agents.cmd` | 交互式选择要打开的 agent 终端窗口（Claude / Codex / OpenCode / Command Code / DSH / Worker / Pipeline） |
-
-两者都支持 `-DryRun` 只打印不启动：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File launcher\start-components.ps1 -DryRun
-powershell -ExecutionPolicy Bypass -File launcher\start-agents.ps1 -DryRun
-```
-
-菜单来源：`launcher/components.json`、`launcher/agents.json`（增删条目即可扩展）。
-窗口优先用 Windows Terminal（`wt`），没有则退回 `powershell -NoExit`。
-
-## JEV 判断
-
-`JEV_BACKEND` 可选：
-
-- `heuristic`（别名 `mock` / `rule`）—— 零依赖的确定性规则判题，默认。
-- `openai` —— 任意 `/v1/chat/completions` 且支持 `response_format=json_object` 的端点。
-- `http` —— 自定义端点，POST `{model, prompt}`，返回 verdict JSON。
-
-输出 verdict：
-
-```json
-{"complexity": "simple|complex", "model": "command|claude", "topic": "...",
- "confidence": 0.0, "priority": "low|normal|high|urgent", "reason": "..."}
-```
-
-`apply_policy`：低置信度（< `JEV_MIN_CONFIDENCE`）或 urgent 的 simple 任务会升级到 `claude`。
-
-> 注意：`.env` 不会覆盖已存在的系统环境变量。若系统里已有 `JEV_BACKEND`，以系统值为准。
-
-## 接入源
-
-- **GitLab**：`ingest --what gitlab`，默认监听 `127.0.0.1:8088/webhook/gitlab`。设 `GITLAB_SECRET` 后校验 `X-Gitlab-Token`。
-- **邮件**：`ingest --what email`，IMAP `UNSEEN` 轮询；事件成功入队后才标记 `\Seen`，失败留未读下次重试。
-- 去重：`.state/seen-events.json` 做 TTL 去重，Webhook 重投和轮询重入不会重复入队。
-
-## 环境变量
-
-见 `.env.example`。关键项：`AMQP_URL`、`MQ_PREFETCH`、`JEV_BACKEND`、`JEV_MIN_CONFIDENCE`、
-`GITLAB_*`、`EMAIL_*`、`WORKER_MOCK_DELAY`、`STATE_DIR`、`LOG_LEVEL`。
+[版本记录](CHANGELOG.md) · [MIT 许可证](LICENSE)

@@ -1,0 +1,9 @@
+Webhook {"accepted":true,"event_id":"410e4598-2088-43ea-8c8b-47b41ce16a7f","kind":"issue"}
+Verdict {"complexity": "complex", "model": "claude", "topic": "task.worker.claude.issue", "confidence": 0.75, "reason": "score=2 hints=complex-keyword", "priority": "high", "tags": ["complex-keyword"], "judge": "heuristic", "latency_ms": 0}
+Result {"handled_by": "claude", "summary": "gitlab/issue processed"}
+
+== Agent Hub 管理大盘 ==
+汇报总数: 0 ｜ 待决策: 0
+任务板: 未完成 0 ｜ 已收方案 0
+推送队列: 待发 0 ｜ 已发 0 ｜ 放弃 0
+未解决异常: 0 起

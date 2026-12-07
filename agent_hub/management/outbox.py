@@ -43,7 +43,7 @@ class Outbox:
                 stop_on_success: bool | None = None,
                 max_attempts: int | None = None) -> str:
         msg_id = new_id("MSG")
-        item = {
+        item: dict = {
             "id": msg_id,
             "kind": kind,
             "title": title,

@@ -14,11 +14,10 @@ import secrets
 import sys
 import tempfile
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 
-IS_WINDOWS = sys.platform == "win32"
-if IS_WINDOWS:
+if sys.platform == "win32":
     import msvcrt
 else:
     import fcntl
@@ -26,7 +25,7 @@ else:
 try:
     from zoneinfo import ZoneInfo
 
-    TZ = ZoneInfo(os.environ.get("HUB_TZ", "Asia/Shanghai"))
+    TZ: tzinfo = ZoneInfo(os.environ.get("HUB_TZ", "Asia/Shanghai"))
 except Exception:  # pragma: no cover - tzdata may be missing on bare Windows
     TZ = timezone(timedelta(hours=8))
 
@@ -113,26 +112,27 @@ def month_dir(parent: Path, day: str | None = None) -> Path:
 
 
 def _lock_acquire(handle, blocking: bool) -> bool:
-    if not IS_WINDOWS:
+    if sys.platform != "win32":
         flags = fcntl.LOCK_EX if blocking else (fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
             fcntl.flock(handle, flags)
             return True
         except BlockingIOError:
             return False
-    while True:
-        try:
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-            return True
-        except OSError:
-            if not blocking:
-                return False
-            time.sleep(0.1)
+    else:
+        while True:
+            try:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                return True
+            except OSError:
+                if not blocking:
+                    return False
+                time.sleep(0.1)
 
 
 def _lock_release(handle) -> None:
-    if IS_WINDOWS:
+    if sys.platform == "win32":
         handle.seek(0)
         msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
     else:

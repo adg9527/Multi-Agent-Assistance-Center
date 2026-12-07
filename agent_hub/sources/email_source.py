@@ -54,7 +54,7 @@ def _body_text(msg: email.message.Message) -> str:
     if target is None:
         return ""
     payload = target.get_payload(decode=True)
-    if payload is None:
+    if not isinstance(payload, bytes):
         return ""
     charset = target.get_content_charset() or "utf-8"
     try:
@@ -144,7 +144,7 @@ class EmailPoller:
             status, _ = conn.select(s.email_mailbox)
             if status != "OK":
                 raise RuntimeError(f"cannot select mailbox {s.email_mailbox}")
-            status, data = conn.uid("search", None, "UNSEEN")
+            status, data = conn.uid("search", "UNSEEN")
             if status != "OK" or not data or not data[0]:
                 return 0
             uids = data[0].split()[-s.email_max_per_poll :]

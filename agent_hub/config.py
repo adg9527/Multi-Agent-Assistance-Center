@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
 import sys
@@ -183,6 +184,15 @@ def load_settings() -> Settings:
     )
 
 
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        entry = {"time": self.formatTime(record), "level": record.levelname,
+                 "logger": record.name, "message": record.getMessage()}
+        if record.exc_info:
+            entry["exception"] = self.formatException(record.exc_info)
+        return json.dumps(entry, ensure_ascii=False)
+
+
 def configure_logging(log_level: str = "INFO") -> None:
     level = getattr(logging, log_level.upper(), logging.INFO)
     logging.getLogger("pika").setLevel(logging.WARNING)
@@ -194,6 +204,8 @@ def configure_logging(log_level: str = "INFO") -> None:
         logging.Formatter("%(asctime)s %(levelname)-7s %(name)s | %(message)s", "%Y-%m-%d %H:%M:%S")
     )
     root.addHandler(handler)
+    if _env("LOG_FORMAT", "text") == "json":
+        handler.setFormatter(JsonFormatter())
     root.setLevel(level)
 
 

@@ -1,7 +1,6 @@
 """Management layer: the butler's task board / decisions / push queue / incidents.
 
-This package is the part of the old ``workspace-luyh`` butler that still earns its
-keep once intake already flows through Agent Hub:
+Management services handle worker handoffs after routing:
 
     event ──▶ normalize ──▶ dispatch ──▶ decide ──▶ worker
                                             │

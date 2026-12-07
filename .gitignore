@@ -12,3 +12,9 @@ dist/
 .vscode/
 *.log
 .tsd-dump/
+
+.coverage
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+.commandcode/

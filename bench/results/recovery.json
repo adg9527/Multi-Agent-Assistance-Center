@@ -1,0 +1,11 @@
+{
+  "scenario": "smart worker offline before delivery",
+  "attempts": 1,
+  "completed": 1,
+  "seconds_from_start_command": 12.39100000000326,
+  "output": [
+    "Webhook {\"accepted\":true,\"event_id\":\"739eec97-ae6b-4dd9-95bd-da798dd2d2a9\",\"kind\":\"issue\"}",
+    "Verdict {\"complexity\": \"complex\", \"model\": \"claude\", \"topic\": \"task.worker.claude.issue\", \"confidence\": 0.75, \"reason\": \"score=2 hints=complex-keyword\", \"priority\": \"high\", \"tags\": [\"complex-keyword\"], \"judge\": \"heuristic\", \"latency_ms\": 0}",
+    "Result {\"handled_by\": \"claude\", \"summary\": \"gitlab/issue processed\"}"
+  ]
+}

@@ -99,8 +99,9 @@ class Notifier:
             msg = MIMEText(text, "plain", "utf-8")
             msg["From"] = formataddr((str(Header("Agent Hub", "utf-8")), mail["from"]))
             msg["To"] = formataddr((str(Header("", "utf-8")), mail["to"]))
-            msg["Subject"] = Header(title, "utf-8")
+            msg["Subject"] = Header(title, "utf-8").encode()
             port = int(mail["smtp_port"])
+            server: smtplib.SMTP
             if port == 465:
                 server = smtplib.SMTP_SSL(mail["smtp_host"], port, timeout=10,
                                           context=ssl.create_default_context())

@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from typing import Any
 
 import pika
+from pika.adapters.blocking_connection import BlockingChannel
 from pika.exceptions import AMQPConnectionError, AMQPError, ChannelClosedByBroker
 
 from . import topology
@@ -42,9 +43,9 @@ class Publisher:
     def __init__(self, url: str) -> None:
         self._params = _parameters(url)
         self._conn: pika.BlockingConnection | None = None
-        self._chan: pika.channel.Channel | None = None
+        self._chan: BlockingChannel | None = None
 
-    def _ensure(self) -> pika.channel.Channel:
+    def _ensure(self) -> BlockingChannel:
         if self._chan is not None and self._chan.is_open and self._conn and self._conn.is_open:
             return self._chan
         self.close()
@@ -130,7 +131,7 @@ def consumer(
     queue: str,
     *,
     prefetch: int = 1,
-) -> Iterator[tuple[pika.BlockingConnection, pika.channel.Channel]]:
+) -> Iterator[tuple[pika.BlockingConnection, BlockingChannel]]:
     """Yield a channel bound to ``queue`` and always clean up afterwards."""
     params = _parameters(url)
     conn = pika.BlockingConnection(params)
@@ -161,7 +162,8 @@ def consume_forever(
             with consumer(url, queue, prefetch=prefetch) as (_conn, chan):
                 log.info("consuming %s (prefetch=%s)", queue, prefetch)
 
-                def _callback(ch: pika.channel.Channel, method: pika.spec.Basic.Deliver, props: pika.BasicProperties, body: bytes) -> None:
+                def _callback(ch: BlockingChannel, method: pika.spec.Basic.Deliver, props: pika.BasicProperties, body: bytes) -> None:
+                    assert method.delivery_tag is not None
                     try:
                         envelope = decode(body)
                     except (ValueError, UnicodeDecodeError) as exc:

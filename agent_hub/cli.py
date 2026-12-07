@@ -222,7 +222,7 @@ def cmd_consume(args: argparse.Namespace) -> int:
     with consumer(settings.amqp_url, args.queue, prefetch=args.limit) as (_conn, chan):
         for _ in range(args.limit):
             method, _props, body = chan.basic_get(args.queue, auto_ack=args.ack)
-            if method is None:
+            if method is None or body is None:
                 print("(empty)")
                 break
             print(json.dumps(decode(body), ensure_ascii=False, indent=2))
