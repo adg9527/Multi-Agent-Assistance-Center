@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+from typing import Any
 
 from agent_hub.config import Settings, load_settings
 from agent_hub.management import Hub
@@ -31,7 +32,7 @@ def _report(report_id: str, ai: str, title: str, summary: str, task_id: str | No
             options: list[dict], *, status: str = "awaiting_decision",
             age_seconds: int = 600, decision: dict | None = None) -> dict:
     received_ts = now_ts() - age_seconds
-    record = {
+    record: dict[str, Any] = {
         "report_id": report_id,
         "ai": ai,
         "title": title,
