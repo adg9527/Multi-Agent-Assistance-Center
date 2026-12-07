@@ -39,6 +39,7 @@ demo 自动发送合成 GitLab issue，等待同一事件的判题和执行结�
 | 留出集规则判题与策略，本地 40 次计时 | 中位数 15.7 µs，P95 26.8 µs | [评测口径](docs/evaluation.md) |
 | Compose 中串行发送 20 条 webhook，确认对应结果 | 20/20 完成，P95 368.42 ms，1.92 条/秒。首次请求 5.73 秒，计入总耗时 | [原始延迟](bench/results/pipeline.json) |
 | 暂停复杂 Worker，入队后启动 | [单次恢复演练记录](bench/results/recovery.json) | [复现步骤](docs/runbook.md) |
+| 完整 Compose 栈（RabbitMQ → 判题 → Worker），本地 Qwen3.5 4B | 安全审查事件判为 complex → claude：判题 18.934 秒、188 tokens；Worker 7.955 秒、144 tokens，`needs_human=true` 转入任务板 | [原始 verdict 与 Worker 输出](bench/results/live-compose.json) |
 
 `python -m bench.routing` 重跑路由实验，`docker compose exec fast python -m bench.pipeline` 重跑端到端测量。端到端样本使用默认 0.2 秒模拟处理延时，串行速率描述此工作负载。人工节时、真实任务验收、跨 Agent 接管、记忆和 RAG 的指标定义见[评测设计](docs/evaluation.md)。
 
@@ -56,7 +57,9 @@ docker compose exec fast python -m agent_hub.cli incidents list
 
 ## 开发与模型接入
 
-一次真实模型运行中，本地 Qwen3.5 4B 将 README 拼写问题判为 simple，置信度 0.95，路由到 command。Worker 返回摘要、建议动作及 `needs_human=false`。CPU 判题耗时 174.594 秒，首次 180 秒超时的尝试走了规则回退，未计入成功样本。这里验证的是判题和分析接口，实际代码修改仍需其他执行器。[完整 verdict 与 Worker 输出](bench/results/live.json)
+两次真实模型运行都使用本地 Qwen3.5 4B。直接调用一次：README 拼写问题，CPU 冷启动 174.594 秒，判为 simple → command；首次 180 秒超时的尝试走了规则回退，未计入成功样本，该记录没有 usage 字段。完整 Compose 栈一次：安全审查事件，判题 18.934 秒判为 complex → claude，Worker 7.955 秒并标记需要人工处理；判题 188 tokens、Worker 144 tokens，合计 332 tokens，已写入原始记录。这里验证的是判题和分析接口，实际代码修改仍需其他执行器。[直接调用记录](bench/results/live.json) · [Compose 链路记录](bench/results/live-compose.json)
+
+判题与 Worker 的输出带上游返回的 `usage`（prompt/completion/total）。usage 为空时不写入，旧记录格式保持兼容，便于按成功任务累计 token 成本。
 
 支持 Python 3.11 及以上。`uv sync --frozen` 安装锁定环境；也可用 `python -m pip install --require-hashes -r requirements.txt`。测试用 `python -m unittest discover`。CI 检查 Ruff、mypy、pytest、覆盖率及 Compose 冒烟。
 

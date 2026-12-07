@@ -17,7 +17,7 @@ import requests
 
 from .. import topology
 from ..config import Settings
-from ..events import Task, now_iso
+from ..events import Task, now_iso, token_usage
 from ..mq import Publisher
 
 log = logging.getLogger(__name__)
@@ -65,13 +65,18 @@ def build_handler(settings: Settings, model: str) -> Handler:
             timeout=settings.worker_timeout,
         )
         response.raise_for_status()
-        result = json.loads(response.json()["choices"][0]["message"]["content"])
+        payload = response.json()
+        result = json.loads(payload["choices"][0]["message"]["content"])
         if not isinstance(result, dict) or not isinstance(result.get("needs_human"), bool):
             raise ValueError("Worker response requires a boolean needs_human")
         for field in ("summary", "action"):
             if not isinstance(result.get(field), str) or not result[field].strip():
                 raise ValueError(f"Worker response requires a nonempty {field}")
-        return {field: result[field] for field in ("summary", "action", "needs_human")}
+        output = {field: result[field] for field in ("summary", "action", "needs_human")}
+        usage = token_usage(payload)
+        if usage:
+            output["usage"] = usage
+        return output
 
     return analyze
 

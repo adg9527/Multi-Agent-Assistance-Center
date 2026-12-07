@@ -1,0 +1,41 @@
+{
+  "stack": "docker compose + compose.models.yml",
+  "project": "maac-usage",
+  "captured_at": "2026-12-07T02:07:11+00:00",
+  "judge_model": "qwen3.5:4b",
+  "worker_model": "qwen3.5:4b",
+  "webhook": {
+    "accepted": true,
+    "event_id": "4471cc2e-cf7f-4dbf-b6e4-9b90c59aac19",
+    "kind": "issue"
+  },
+  "verdict": {
+    "complexity": "complex",
+    "model": "claude",
+    "topic": "task.worker.claude.issue",
+    "confidence": 0.9,
+    "reason": "Security reviews require high priority due to potential system-wide impact.",
+    "priority": "high",
+    "tags": [
+      "security",
+      "policy"
+    ],
+    "judge": "openai",
+    "latency_ms": 18934,
+    "usage": {
+      "prompt_tokens": 150,
+      "completion_tokens": 38,
+      "total_tokens": 188
+    }
+  },
+  "result": {
+    "summary": "A GitLab issue requests a review of a new access policy and its associated security changes.",
+    "action": "Assign to Security or Infrastructure team for technical audit and approval.",
+    "needs_human": true,
+    "usage": {
+      "prompt_tokens": 90,
+      "completion_tokens": 54,
+      "total_tokens": 144
+    }
+  }
+}

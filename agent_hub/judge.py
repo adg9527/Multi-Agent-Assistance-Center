@@ -13,7 +13,7 @@ import requests
 
 from . import topology
 from .config import Settings
-from .events import Event, Verdict, squeeze
+from .events import Event, Verdict, squeeze, token_usage
 
 log = logging.getLogger(__name__)
 
@@ -138,6 +138,8 @@ class _LLMJudge(Judge):
             log.warning("judge %s returned bad complexity %r, using heuristic", self.name, complexity)
             fallback = self._fallback.judge(event)
             fallback.reason = f"fallback after invalid complexity {complexity!r}"
+            if self.name == "openai":
+                fallback.usage = data.get("_provider_usage", {})
             return fallback
 
         model = topology.MODEL_CLAUDE if complexity == "complex" else topology.MODEL_COMMAND
@@ -160,6 +162,7 @@ class _LLMJudge(Judge):
             reason=squeeze(str(data.get("reason", "")), 300) or f"judged by {self.name}",
             priority=priority,
             tags=[squeeze(str(t), 40) for t in tags][:8],
+            usage=data.get("_provider_usage", {}) if self.name == "openai" else {},
             judge=self.name,
             latency_ms=int((time.perf_counter() - started) * 1000),
         )
@@ -188,8 +191,10 @@ class OpenAIJudge(_LLMJudge):
             },
         )
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
-        return _parse_json(content)
+        payload = response.json()
+        verdict = _parse_json(payload["choices"][0]["message"]["content"])
+        verdict["_provider_usage"] = token_usage(payload)
+        return verdict
 
 
 class HTTPJudge(_LLMJudge):

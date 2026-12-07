@@ -20,6 +20,19 @@
 
 从仓库根目录运行 `python -m bench.routing`。输出 Python 版本、数据集摘要、逐例判断、耗时、分组中位数和 P95。[原始结果](../bench/results/routing.json) · [数据集](../bench/cases.json) · [实现](../bench/routing.py)
 
+## 实验 002 · 模型链路与 token 记录
+
+用 `docker compose -f docker-compose.yml -f compose.models.yml` 串起 RabbitMQ、Webhook 入口、判题、Worker 和 demo，判题与 Worker 均指向本地 Qwen3.5 4B（CPU）。输入为合成 GitLab issue「Review a security change」，单次运行，未重复。
+
+| 项 | 结果 |
+|---|---|
+| 判题 | complex → claude，置信度 0.90，18.934 秒 |
+| 判题 usage | prompt 150 / completion 38 / total 188 |
+| Worker | 7.955 秒，`needs_human=true` |
+| Worker usage | prompt 90 / completion 54 / total 144 |
+
+Webhook、判题、执行和人工任务板交接在同一事件 ID 下完成，判题与 Worker 输出均携带供应商返回的 usage。样本量为 1，CPU 环境，不能外推为稳态延迟；token 数取决于模型服务对同一请求的计数。原始输出见 [live-compose.json](../bench/results/live-compose.json)。先前直接调用一次的记录（冷启动 174.594 秒、首次超时回退）见 [live.json](../bench/results/live.json)，两组条件不同，不可直接比较。
+
 ## 后续对照实验
 
 发布重试实验比较提交 `61c469a` 与 `98340fe`。初版在发布前写入去重键，队列不可用时，重送会被当作重复事件。新版将去重写入移到 broker 确认之后。两组均对 20 个不同 issue 注入首次发布异常，重新加载磁盘去重状态后再投递两次。验收要求每个事件恰好一次进入测试发送器的确认列表。基线为 0/20，新版为 20/20。代价是发布和落盘之间仍有可重复投递的窗口。复现时在对应 checkout 放入同一份 [实验脚本](../bench/publish_retry.py)，从仓库根目录运行。真实队列另有 Compose 恢复演练。

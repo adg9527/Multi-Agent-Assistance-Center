@@ -10,12 +10,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from agent_hub import topology
 from agent_hub.config import Settings, load_settings
 from agent_hub.dedupe import DedupeStore
-from agent_hub.events import Event, Task, Verdict, digest, squeeze
-from agent_hub.judge import HeuristicJudge, apply_policy, build_judge, _parse_json
+from agent_hub.events import Event, Task, Verdict, digest, squeeze, token_usage
+from agent_hub.judge import HeuristicJudge, OpenAIJudge, apply_policy, build_judge, _parse_json
 from agent_hub.sources import gitlab
 from agent_hub.sources.email_source import event_from_message
 
@@ -56,6 +57,25 @@ class EventTests(unittest.TestCase):
         task = Task(task_id="t1", event={"title": "x"}, verdict={"model": "claude"},
                     queue=topology.Q_WORKER_SMART, model="claude")
         self.assertEqual(Task.from_dict(task.to_dict()).task_id, "t1")
+
+    def test_token_usage_keeps_only_nonnegative_integers(self):
+        self.assertEqual(
+            token_usage({"usage": {"prompt_tokens": 12, "completion_tokens": 3,
+                                   "total_tokens": 15, "extra": 1}}),
+            {"prompt_tokens": 12, "completion_tokens": 3, "total_tokens": 15},
+        )
+        self.assertEqual(token_usage({"usage": {"prompt_tokens": -1, "completion_tokens": True,
+                                                "total_tokens": 2.5}}), {})
+        self.assertEqual(token_usage({}), {})
+        self.assertEqual(token_usage({"usage": []}), {})
+
+    def test_verdict_usage_round_trip_and_omission(self):
+        verdict = Verdict(complexity="simple", model="command", topic="t", confidence=0.9,
+                          reason="r", usage={"total_tokens": 15})
+        self.assertEqual(verdict.to_dict()["usage"], {"total_tokens": 15})
+        self.assertEqual(Verdict.from_dict(verdict.to_dict()).usage, {"total_tokens": 15})
+        plain = Verdict(complexity="simple", model="command", topic="t", confidence=0.9, reason="r")
+        self.assertNotIn("usage", plain.to_dict())
 
 
 class JudgeTests(unittest.TestCase):
@@ -132,6 +152,50 @@ class JudgeTests(unittest.TestCase):
     def test_parse_json_rejects_non_object(self):
         with self.assertRaises((ValueError, json.JSONDecodeError)):
             _parse_json("[1, 2]")
+
+
+class OpenAIJudgeUsageTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = make_settings(
+            jev_backend="openai", jev_base_url="https://model.invalid/v1",
+            jev_api_key="k", jev_model="m", jev_timeout=9,
+        )
+        self.event = Event(source="gitlab", kind="issue", title="typo in README", body="fix")
+
+    def response(self, content: dict, usage: dict | None = None) -> dict:
+        payload = {"choices": [{"message": {"content": json.dumps(content)}}]}
+        if usage is not None:
+            payload["usage"] = usage
+        return payload
+
+    @patch("agent_hub.judge.requests.post")
+    def test_records_provider_usage(self, post):
+        post.return_value.json.return_value = self.response(
+            {"complexity": "simple", "confidence": 0.95, "reason": "docs", "tags": ["docs"]},
+            {"prompt_tokens": 40, "completion_tokens": 8, "total_tokens": 48},
+        )
+        verdict = OpenAIJudge(self.settings).judge(self.event)
+        self.assertEqual(verdict.judge, "openai")
+        self.assertEqual(verdict.usage, {"prompt_tokens": 40, "completion_tokens": 8, "total_tokens": 48})
+
+    @patch("agent_hub.judge.requests.post")
+    def test_invalid_complexity_fallback_keeps_usage(self, post):
+        post.return_value.json.return_value = self.response(
+            {"complexity": "medium", "confidence": 0.9, "reason": "?"},
+            {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7},
+        )
+        verdict = OpenAIJudge(self.settings).judge(self.event)
+        self.assertEqual(verdict.judge, "heuristic")
+        self.assertEqual(verdict.usage, {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7})
+
+    @patch("agent_hub.judge.requests.post")
+    def test_missing_usage_is_omitted(self, post):
+        post.return_value.json.return_value = self.response(
+            {"complexity": "simple", "confidence": 0.9, "reason": "docs"},
+        )
+        verdict = OpenAIJudge(self.settings).judge(self.event)
+        self.assertEqual(verdict.usage, {})
+        self.assertNotIn("usage", verdict.to_dict())
 
 
 class GitlabTests(unittest.TestCase):

@@ -47,3 +47,22 @@ class WorkerBackendTests(unittest.TestCase):
         post.return_value.json.return_value = {"choices": [{"message": {"content": '{"needs_human":"false"}'}}]}
         with self.assertRaisesRegex(ValueError, "boolean"):
             build_handler(self.settings, topology.MODEL_COMMAND)(self.task)
+
+    @patch("agent_hub.stages.worker.requests.post")
+    def test_passes_provider_usage_through(self, post):
+        result = {"summary": "Review requested", "action": "Read the change", "needs_human": False}
+        post.return_value.json.return_value = {
+            "choices": [{"message": {"content": json.dumps(result)}}],
+            "usage": {"prompt_tokens": 30, "completion_tokens": 12, "total_tokens": 42},
+        }
+        output = build_handler(self.settings, topology.MODEL_COMMAND)(self.task)
+        self.assertEqual(output["usage"], {"prompt_tokens": 30, "completion_tokens": 12, "total_tokens": 42})
+
+    @patch("agent_hub.stages.worker.requests.post")
+    def test_omits_invalid_usage(self, post):
+        result = {"summary": "ok", "action": "none", "needs_human": False}
+        post.return_value.json.return_value = {
+            "choices": [{"message": {"content": json.dumps(result)}}],
+            "usage": {"prompt_tokens": "30"},
+        }
+        self.assertNotIn("usage", build_handler(self.settings, topology.MODEL_COMMAND)(self.task))

@@ -71,6 +71,14 @@ class Event:
         return cls(**{k: v for k, v in data.items() if k in allowed})
 
 
+def token_usage(response: dict[str, Any]) -> dict[str, int]:
+    usage = response.get("usage")
+    if not isinstance(usage, dict):
+        return {}
+    return {key: usage[key] for key in ("prompt_tokens", "completion_tokens", "total_tokens")
+            if type(usage.get(key)) is int and usage[key] >= 0}
+
+
 @dataclass
 class Verdict:
     """JEV model output: how this event should be routed."""
@@ -84,9 +92,13 @@ class Verdict:
     tags: list[str] = field(default_factory=list)
     judge: str = "heuristic"
     latency_ms: int = 0
+    usage: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        if not self.usage:
+            data.pop("usage")
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Verdict:
