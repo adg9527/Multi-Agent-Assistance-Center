@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hmac
 import logging
+import time
+from threading import Lock
 from typing import Any
 
 from flask import Flask, abort, jsonify, request
@@ -112,12 +114,28 @@ def _verify(settings: Settings, body: bytes, token_header: str) -> bool:
 
 def create_app(settings: Settings, intake: Intake) -> Flask:
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+    counts = {"accepted": 0, "duplicate": 0, "unauthorized": 0, "limited": 0}
+    lock = Lock()
+    window = time.monotonic()
+    received = 0
 
     @app.post(settings.gitlab_webhook_path)
     def gitlab_webhook():
+        nonlocal window, received
+        with lock:
+            now = time.monotonic()
+            if now - window >= 60:
+                window, received = now, 0
+            if settings.webhook_per_minute and received >= settings.webhook_per_minute:
+                counts["limited"] += 1
+                abort(429)
+            received += 1
         raw = request.get_data()
         token = request.headers.get("X-Gitlab-Token", "")
         if not _verify(settings, raw, token):
+            with lock:
+                counts["unauthorized"] += 1
             log.warning("rejected gitlab webhook: bad token")
             abort(401)
 
@@ -127,13 +145,30 @@ def create_app(settings: Settings, intake: Intake) -> Flask:
         if not isinstance(payload, dict):
             abort(400, "expected JSON body")
 
-        event = event_from_payload(kind, payload, dict(request.headers))
-        accepted = intake.submit(event)
+        if settings.webhook_signing_key:
+            stamp = request.headers.get("X-Hub-Timestamp", "")
+            signature = request.headers.get("X-Hub-Signature", "")
+            fresh = stamp.isascii() and stamp.isdigit() and len(stamp) <= 12 and abs(time.time() - int(stamp)) <= 300
+            expected = hmac.digest(settings.webhook_signing_key.encode(), stamp.encode() + b"." + raw, "sha256").hex()
+            if not fresh or not hmac.compare_digest(expected.encode(), signature.encode()):
+                with lock:
+                    counts["unauthorized"] += 1
+                abort(401)
+        event = event_from_payload(kind, payload, {"X-Gitlab-Event-UUID": request.headers.get("X-Gitlab-Event-UUID", "")})
+        with lock:
+            accepted = intake.submit(event)
+            counts["accepted" if accepted else "duplicate"] += 1
         return jsonify({"accepted": accepted, "event_id": event.event_id, "kind": kind}), (202 if accepted else 200)
 
     @app.get("/healthz")
     def healthz():
         return jsonify({"ok": True})
+
+    @app.get("/metrics")
+    def metrics():
+        with lock:
+            lines = [f'agent_hub_webhooks_total{{result="{key}"}} {value}' for key, value in counts.items()]
+        return app.response_class("\n".join(lines) + "\n", mimetype="text/plain")
 
     return app
 

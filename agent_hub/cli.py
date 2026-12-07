@@ -17,7 +17,7 @@ from .mq import Publisher, consume_forever, declare
 from .stages.decide import Decider
 from .stages.dispatch import Dispatcher
 from .stages.normalize import Normalizer
-from .stages.worker import Handler, make_worker, echo_handler
+from .stages.worker import make_worker
 
 log = logging.getLogger(__name__)
 
@@ -111,13 +111,12 @@ def cmd_worker(args: argparse.Namespace) -> int:
     queue = topology.Q_WORKER_SMART if model == topology.MODEL_CLAUDE else topology.Q_WORKER_FAST
     if args.queue:
         queue = args.queue
-    handler: Handler = echo_handler
 
     with Publisher(settings.amqp_url) as publisher:
         consume_forever(
             settings.amqp_url,
             queue,
-            make_worker(settings, publisher, model=model, handler=handler),
+            make_worker(settings, publisher, model=model),
             prefetch=args.prefetch or settings.prefetch,
         )
     return 0
@@ -287,7 +286,7 @@ def cmd_reports(args: argparse.Namespace) -> int:
     return 2
 
 
-def cmd_decide(args: argparse.Namespace) -> int:
+def cmd_record_decision(args: argparse.Namespace) -> int:
     hub = _hub()
     from .management.reports import DecisionError
 
@@ -443,7 +442,7 @@ def _add_management_parsers(sub) -> None:
     p_reject.add_argument("ident")
     p_reject.add_argument("--note", default="")
     p_reject.add_argument("--by", default="用户")
-    p.set_defaults(func=cmd_decide)
+    p.set_defaults(func=cmd_record_decision)
 
     p = sub.add_parser("outbox", help="push queue: stats / flush / retry-all")
     outbox_sub = p.add_subparsers(dest="outbox_command", required=True)

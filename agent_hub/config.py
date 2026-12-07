@@ -115,6 +115,10 @@ class Settings:
     outbox_max_attempts: int
 
     state_dir: Path
+    worker_backend: str = "echo"
+    worker_timeout: int = 30
+    webhook_signing_key: str = ""
+    webhook_per_minute: int = 0
 
 
 def load_settings() -> Settings:
@@ -140,6 +144,10 @@ def load_settings() -> Settings:
         fast_model_name=_env("FAST_MODEL_NAME", "command"),
         fast_model_base_url=_env("FAST_MODEL_BASE_URL"),
         fast_model_api_key=_env("FAST_MODEL_API_KEY"),
+        worker_backend=_env("WORKER_BACKEND", "echo").strip().lower(),
+        worker_timeout=_env_int("WORKER_TIMEOUT", 30),
+        webhook_signing_key=_env("WEBHOOK_SIGNING_KEY"),
+        webhook_per_minute=_env_int("WEBHOOK_PER_MINUTE", 0),
         worker_mock_delay=_env_float("WORKER_MOCK_DELAY", 0.2),
         gitlab_secret=_env("GITLAB_SECRET"),
         gitlab_bind_host=_env("GITLAB_BIND_HOST", "127.0.0.1"),
