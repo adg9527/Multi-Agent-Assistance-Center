@@ -21,7 +21,6 @@ from __future__ import annotations
 import json
 import logging
 import shutil
-from pathlib import Path
 
 from ..config import Settings
 from .incidents import Incidents
@@ -81,7 +80,6 @@ class Patrol:
     # -- checks --------------------------------------------------------------
     def _reminders(self, stats: dict) -> None:
         reports = read_json(self._paths.reports, {}) or {}
-        gate = self._settings
         after = 120 * 60
         cooldown = 360 * 60
         data = self._state(REMIND_KEY, None) or {"items": {}}

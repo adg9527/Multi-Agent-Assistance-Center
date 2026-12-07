@@ -27,7 +27,7 @@ def _make_intake(settings, publisher: Publisher) -> Intake:
     return Intake(publisher, dedupe)
 
 
-def _loop_in_thread(name: str, target: Callable[[], None]) -> threading.Thread:
+def _loop_in_thread(name: str, target: Callable[[], object]) -> threading.Thread:
     def _runner() -> None:
         try:
             target()
@@ -172,16 +172,16 @@ def cmd_ingest(args: argparse.Namespace) -> int:
 def cmd_all(args: argparse.Namespace) -> int:
     """Run every consumer stage in one process (dev convenience)."""
     settings = load_settings()
-    judge = build_judge(settings)
-    log.info("JEV backend=%s", judge.name)
+    def worker(model: str) -> None:
+        cmd_worker(argparse.Namespace(model=model, queue=None, prefetch=args.prefetch))
 
-    publisher = Publisher(settings.amqp_url)
-    stages: list[tuple[str, Callable[[], None]]] = [
-        ("normalize", lambda: consume_forever(settings.amqp_url, topology.Q_NORMALIZE, Normalizer(publisher), prefetch=settings.prefetch)),
-        ("dispatch", lambda: consume_forever(settings.amqp_url, topology.Q_DISPATCH, Dispatcher(publisher), prefetch=settings.prefetch)),
-        ("decide", lambda: consume_forever(settings.amqp_url, topology.Q_DECISION, Decider(publisher, judge, settings), prefetch=1)),
-        ("worker-smart", lambda: consume_forever(settings.amqp_url, topology.Q_WORKER_SMART, make_worker(settings, publisher, model=topology.MODEL_CLAUDE), prefetch=args.prefetch or settings.prefetch)),
-        ("worker-fast", lambda: consume_forever(settings.amqp_url, topology.Q_WORKER_FAST, make_worker(settings, publisher, model=topology.MODEL_COMMAND), prefetch=args.prefetch or settings.prefetch)),
+    # Each consumer owns the pika publisher created by its normal CLI entry point.
+    stages: list[tuple[str, Callable[[], object]]] = [
+        ("normalize", lambda: cmd_normalize(args)),
+        ("dispatch", lambda: cmd_dispatch(args)),
+        ("decide", lambda: cmd_decide(args)),
+        ("worker-smart", lambda: worker(topology.MODEL_CLAUDE)),
+        ("worker-fast", lambda: worker(topology.MODEL_COMMAND)),
     ]
     if not args.no_patrol:
         stages.append(("patrol", lambda: _patrol_forever(settings, args.patrol_seconds)))
@@ -192,8 +192,6 @@ def cmd_all(args: argparse.Namespace) -> int:
                 t.join(timeout=0.5)
     except KeyboardInterrupt:
         log.info("pipeline stopped")
-    finally:
-        publisher.close()
     return 0
 
 
