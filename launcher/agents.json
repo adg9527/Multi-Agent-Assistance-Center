@@ -1,0 +1,76 @@
+{
+  "items": [
+    {
+      "id": "claude",
+      "windowTitle": "AgentHub - Claude (聪明模型)",
+      "agent": "claude",
+      "description": "Claude Code，处理复杂/高价值任务",
+      "tier": "smart",
+      "command": "claude",
+      "workdir": "."
+    },
+    {
+      "id": "cmdc",
+      "windowTitle": "AgentHub - Command Code",
+      "agent": "cmdc",
+      "description": "Command Code 编程代理",
+      "tier": "smart",
+      "command": "cmdc",
+      "workdir": "."
+    },
+    {
+      "id": "opencode",
+      "windowTitle": "AgentHub - OpenCode",
+      "agent": "opencode",
+      "description": "OpenCode 编程代理",
+      "tier": "smart",
+      "command": "opencode",
+      "workdir": "."
+    },
+    {
+      "id": "codex",
+      "windowTitle": "AgentHub - Codex",
+      "agent": "codex",
+      "description": "Codex CLI 编程代理",
+      "tier": "smart",
+      "command": "codex",
+      "workdir": "."
+    },
+    {
+      "id": "dsh",
+      "windowTitle": "AgentHub - DeepSeek Harness",
+      "agent": "dsh",
+      "description": "DeepSeek Harness 终端",
+      "tier": "fast",
+      "command": "dsh",
+      "workdir": "."
+    },
+    {
+      "id": "worker-claude",
+      "windowTitle": "AgentHub - Worker[claude]",
+      "agent": "python",
+      "description": "聪明模型队列消费者(业务处理进程)",
+      "tier": "worker",
+      "command": "python -u -m agent_hub.cli worker --model claude",
+      "workdir": "."
+    },
+    {
+      "id": "worker-command",
+      "windowTitle": "AgentHub - Worker[command]",
+      "agent": "python",
+      "description": "轻量模型队列消费者(业务处理进程)",
+      "tier": "worker",
+      "command": "python -u -m agent_hub.cli worker --model command",
+      "workdir": "."
+    },
+    {
+      "id": "pipeline",
+      "windowTitle": "AgentHub - Pipeline",
+      "agent": "python",
+      "description": "normalize+dispatch+decide+workers 单进程全链路",
+      "tier": "worker",
+      "command": "python -u -m agent_hub.cli all",
+      "workdir": "."
+    }
+  ]
+}

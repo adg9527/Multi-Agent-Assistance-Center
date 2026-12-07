@@ -1,0 +1,88 @@
+{
+  "items": [
+    {
+      "id": "declare",
+      "name": "拓扑声明",
+      "description": "幂等创建/校验交换机、队列、绑定",
+      "command": "python -u -m agent_hub.cli declare",
+      "needsEnv": true
+    },
+    {
+      "id": "ingest-gitlab",
+      "name": "GitLab Webhook",
+      "description": "接收 GitLab 事件并立即入队 (端口 8088)",
+      "command": "python -u -m agent_hub.cli ingest --what gitlab",
+      "needsEnv": true
+    },
+    {
+      "id": "ingest-email",
+      "name": "邮件轮询",
+      "description": "IMAP 轮询新邮件并立即入队",
+      "command": "python -u -m agent_hub.cli ingest --what email",
+      "needsEnv": true
+    },
+    {
+      "id": "ingest-all",
+      "name": "全部接入源",
+      "description": "同时启动 GitLab Webhook 与邮件轮询",
+      "command": "python -u -m agent_hub.cli ingest --what all",
+      "needsEnv": true
+    },
+    {
+      "id": "normalize",
+      "name": "规范化消费者",
+      "description": "events.normalize: 校验并标准化事件",
+      "command": "python -u -m agent_hub.cli normalize",
+      "needsEnv": true
+    },
+    {
+      "id": "dispatch",
+      "name": "分发消费者",
+      "description": "events.dispatch: 过滤噪声并转给 JEV",
+      "command": "python -u -m agent_hub.cli dispatch",
+      "needsEnv": true
+    },
+    {
+      "id": "decide",
+      "name": "JEV 决策",
+      "description": "decision.inbox: 判定复杂度并路由到模型队列",
+      "command": "python -u -m agent_hub.cli decide",
+      "needsEnv": true
+    },
+    {
+      "id": "worker-claude",
+      "name": "聪明模型 Worker",
+      "description": "worker.claude.inbox: 复杂任务消费者",
+      "command": "python -u -m agent_hub.cli worker --model claude",
+      "needsEnv": true
+    },
+    {
+      "id": "worker-command",
+      "name": "轻量模型 Worker",
+      "description": "worker.command.tasks: 简单任务消费者",
+      "command": "python -u -m agent_hub.cli worker --model command",
+      "needsEnv": true
+    },
+    {
+      "id": "pipeline",
+      "name": "全链路(单进程)",
+      "description": "normalize+dispatch+decide+两个 worker + 巡检 全在一个进程",
+      "command": "python -u -m agent_hub.cli all",
+      "needsEnv": true
+    },
+    {
+      "id": "patrol",
+      "name": "管理巡检",
+      "description": "推送队列重发、催决策、异常台账检查",
+      "command": "python -u -m agent_hub.cli patrol",
+      "needsEnv": true
+    },
+    {
+      "id": "status",
+      "name": "管理大盘",
+      "description": "汇报/任务板/推送队列/异常一次看全",
+      "command": "python -u -m agent_hub.cli status",
+      "needsEnv": true
+    }
+  ]
+}
