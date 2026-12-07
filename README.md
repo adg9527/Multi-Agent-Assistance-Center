@@ -34,6 +34,7 @@ demo 自动发送合成 GitLab issue，等待同一事件的判题和执行结�
 
 | 条件 | 本次结果 | 复核 |
 |---|---|---|
+| 发布确认前注入失败，模拟接入进程重启并重送同一事件 | 每例恰好成功发布一次的用例从 0/20 提升到 20/20 | [基线](bench/results/publish-retry-before.json) · [修改后](bench/results/publish-retry-after.json) |
 | 24 个合成路由样例，8 个留出 | 留出集全送复杂档命中 4/8，启用策略后 7/8。开发集 15/16 | [原始逐例结果](bench/results/routing.json) |
 | 留出集规则判题与策略，本地 40 次计时 | 中位数 15.7 µs，P95 26.8 µs | [评测口径](docs/evaluation.md) |
 | Compose 中串行发送 20 条 webhook，确认对应结果 | 20/20 完成，P95 368.42 ms，1.92 条/秒。首次请求 5.73 秒，计入总耗时 | [原始延迟](bench/results/pipeline.json) |
@@ -54,6 +55,8 @@ docker compose exec fast python -m agent_hub.cli incidents list
 ![CLI 管理大盘的真实输出](docs/assets/status.png)
 
 ## 开发与模型接入
+
+一次真实模型运行中，本地 Qwen3.5 4B 将 README 拼写问题判为 simple，置信度 0.95，路由到 command。Worker 返回摘要、建议动作及 `needs_human=false`。CPU 判题耗时 174.594 秒，首次 180 秒超时的尝试走了规则回退，未计入成功样本。这里验证的是判题和分析接口，实际代码修改仍需其他执行器。[完整 verdict 与 Worker 输出](bench/results/live.json)
 
 支持 Python 3.11 及以上。`uv sync --frozen` 安装锁定环境；也可用 `python -m pip install --require-hashes -r requirements.txt`。测试用 `python -m unittest discover`。CI 检查 Ruff、mypy、pytest、覆盖率及 Compose 冒烟。
 

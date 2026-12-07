@@ -1,0 +1,23 @@
+{
+  "event": "Fix README typo",
+  "judge_model": "qwen3.5:4b",
+  "worker_model": "qwen3.5:4b",
+  "verdict": {
+    "complexity": "simple",
+    "model": "command",
+    "topic": "task.worker.command.issue",
+    "confidence": 0.95,
+    "reason": "This is a straightforward documentation correction requiring no code changes.",
+    "priority": "low",
+    "tags": [
+      "documentation"
+    ],
+    "judge": "openai",
+    "latency_ms": 89917
+  },
+  "result": {
+    "summary": "A low-priority issue request to correct a spelling error in the README file, specifically changing 'instaall' to 'install'.",
+    "action": "Auto-approve",
+    "needs_human": false
+  }
+}

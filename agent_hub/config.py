@@ -120,6 +120,7 @@ class Settings:
     worker_timeout: int = 30
     webhook_signing_key: str = ""
     webhook_per_minute: int = 0
+    reasoning_effort: str = ""
 
 
 def load_settings() -> Settings:
@@ -149,6 +150,7 @@ def load_settings() -> Settings:
         worker_timeout=_env_int("WORKER_TIMEOUT", 30),
         webhook_signing_key=_env("WEBHOOK_SIGNING_KEY"),
         webhook_per_minute=_env_int("WEBHOOK_PER_MINUTE", 0),
+        reasoning_effort=_env("MODEL_REASONING_EFFORT"),
         worker_mock_delay=_env_float("WORKER_MOCK_DELAY", 0.2),
         gitlab_secret=_env("GITLAB_SECRET"),
         gitlab_bind_host=_env("GITLAB_BIND_HOST", "127.0.0.1"),

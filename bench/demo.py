@@ -26,7 +26,8 @@ def main():
         )
         response.raise_for_status()
         print("Webhook", response.text.strip(), flush=True)
-        deadline = time.monotonic() + 45
+        timeout = int(os.environ.get("DEMO_TIMEOUT", "45"))
+        deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             delivery, _, body = channel.basic_get(queue, auto_ack=True)
             if delivery is None:
@@ -39,7 +40,7 @@ def main():
             if message.get("event_id") == event_id:
                 print("Result", json.dumps(message["result"]), flush=True)
                 return
-        raise TimeoutError("No correlated worker result in 45 seconds")
+        raise TimeoutError(f"No correlated worker result in {timeout} seconds")
 
 
 if __name__ == "__main__":

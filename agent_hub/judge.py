@@ -179,6 +179,7 @@ class OpenAIJudge(_LLMJudge):
             json={
                 "model": self.settings.jev_model,
                 "temperature": 0,
+                **({"reasoning_effort": self.settings.reasoning_effort} if self.settings.reasoning_effort else {}),
                 "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},

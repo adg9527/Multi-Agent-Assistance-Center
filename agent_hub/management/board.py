@@ -268,7 +268,7 @@ class TaskBoard:
         lines = [
             "# 待处理任务（供 AI 出方案）",
             "",
-            "更新时间：%s" % ts_str(),
+            "更新时间：%s" % (board.get("updated_at") or "—"),
             "",
             "## 给 AI 的说明",
             "",

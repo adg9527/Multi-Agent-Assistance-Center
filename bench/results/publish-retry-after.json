@@ -1,0 +1,86 @@
+{
+  "cases": 20,
+  "recovered_once": 20,
+  "records": [
+    {
+      "case": 0,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 1,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 2,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 3,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 4,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 5,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 6,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 7,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 8,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 9,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 10,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 11,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 12,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 13,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 14,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 15,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 16,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 17,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 18,
+      "confirmed_deliveries": 1
+    },
+    {
+      "case": 19,
+      "confirmed_deliveries": 1
+    }
+  ]
+}

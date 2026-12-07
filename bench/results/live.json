@@ -1,0 +1,24 @@
+{
+  "event": "Fix README typo",
+  "judge_model": "qwen3.5:4b",
+  "worker_model": "qwen3.5:4b",
+  "verdict": {
+    "complexity": "simple",
+    "model": "command",
+    "topic": "task.worker.command.issue",
+    "confidence": 0.95,
+    "reason": "Correcting a README typo is a straightforward documentation update.",
+    "priority": "low",
+    "tags": [
+      "documentation",
+      "typo-fix"
+    ],
+    "judge": "openai",
+    "latency_ms": 174594
+  },
+  "result": {
+    "summary": "Analysis of untrusted data reveals a benign request to correct documentation text (typo fix) with no security or operational risks.",
+    "action": "Process automatically",
+    "needs_human": false
+  }
+}

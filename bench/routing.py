@@ -15,7 +15,7 @@ from agent_hub.judge import HeuristicJudge, apply_policy
 
 def main():
     folder = Path(__file__).parent
-    dataset = (folder / "cases.json").read_bytes()
+    dataset = (folder / "cases.json").read_bytes().replace(b"\r\n", b"\n")
     cases = json.loads(dataset)
     settings = replace(load_settings(), jev_min_confidence=0.7, gitlab_complex_labels=())
     judge = HeuristicJudge(settings)
