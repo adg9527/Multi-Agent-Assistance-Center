@@ -1,0 +1,60 @@
+x-app: &app
+  build: .
+  image: maac-demo:local
+  environment:
+    AMQP_URL: amqp://demo:demo@rabbitmq:5672/%2F
+    STATE_DIR: /state
+    GITLAB_BIND_HOST: 0.0.0.0
+    GITLAB_SECRET: local-demo
+  volumes: [state:/state]
+  depends_on:
+    declare: {condition: service_completed_successfully}
+services:
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    tmpfs:
+      - /var/lib/rabbitmq:uid=999,gid=999,mode=0700
+    environment:
+      RABBITMQ_DEFAULT_USER: demo
+      RABBITMQ_DEFAULT_PASS: demo
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  declare:
+    <<: *app
+    command: [declare]
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+  ingest:
+    <<: *app
+    command: [ingest, --what, gitlab]
+    ports: ["127.0.0.1:18088:8088"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8088/healthz')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  normalize:
+    <<: *app
+    command: [normalize]
+  dispatch:
+    <<: *app
+    command: [dispatch]
+  judge:
+    <<: *app
+    command: [decide]
+  fast:
+    <<: *app
+    command: [worker, --model, command]
+  smart:
+    <<: *app
+    command: [worker, --model, claude]
+  demo:
+    <<: *app
+    entrypoint: ["python", "-u", "-m", "bench.demo"]
+    depends_on:
+      ingest: {condition: service_healthy}
+volumes:
+  state:

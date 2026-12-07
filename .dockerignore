@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!agent_hub/
+!agent_hub/**
+!bench/
+!bench/**
+**/__pycache__
+**/*.pyc

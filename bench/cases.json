@@ -1,0 +1,146 @@
+[
+  {
+    "id": "route-1",
+    "split": "development",
+    "title": "Correct README typo",
+    "expected": "command"
+  },
+  {
+    "id": "route-2",
+    "split": "development",
+    "title": "Fix deadlock on checkout",
+    "expected": "claude"
+  },
+  {
+    "id": "route-3",
+    "split": "development",
+    "title": "Update changelog",
+    "expected": "command"
+  },
+  {
+    "id": "route-4",
+    "split": "development",
+    "title": "Investigate data loss during replay",
+    "expected": "claude"
+  },
+  {
+    "id": "route-5",
+    "split": "development",
+    "title": "Rename an example file",
+    "expected": "command"
+  },
+  {
+    "id": "route-6",
+    "split": "development",
+    "title": "Plan architecture for tenant isolation",
+    "expected": "claude"
+  },
+  {
+    "id": "route-7",
+    "split": "development",
+    "title": "Thanks for the review",
+    "expected": "command"
+  },
+  {
+    "id": "route-8",
+    "split": "development",
+    "title": "Plan rollback of schema changes",
+    "expected": "claude"
+  },
+  {
+    "id": "route-9",
+    "split": "development",
+    "title": "Bump package version",
+    "expected": "command"
+  },
+  {
+    "id": "route-10",
+    "split": "development",
+    "title": "Audit security of session rotation",
+    "expected": "claude"
+  },
+  {
+    "id": "route-11",
+    "split": "development",
+    "title": "Format sample payload",
+    "expected": "command"
+  },
+  {
+    "id": "route-12",
+    "split": "development",
+    "title": "Investigate memory leak in consumer",
+    "expected": "claude"
+  },
+  {
+    "id": "route-13",
+    "split": "development",
+    "title": "Fix lint in tutorial",
+    "expected": "command"
+  },
+  {
+    "id": "route-14",
+    "split": "development",
+    "title": "Find root cause of stalled jobs",
+    "expected": "claude"
+  },
+  {
+    "id": "route-15",
+    "split": "development",
+    "title": "Document supported platforms",
+    "expected": "command"
+  },
+  {
+    "id": "route-16",
+    "split": "development",
+    "title": "Migrate all tenant schemas",
+    "expected": "claude"
+  },
+  {
+    "id": "route-17",
+    "split": "holdout",
+    "title": "Fix typo in help text",
+    "expected": "command"
+  },
+  {
+    "id": "route-18",
+    "split": "holdout",
+    "title": "Resolve race condition in billing",
+    "expected": "claude"
+  },
+  {
+    "id": "route-19",
+    "split": "holdout",
+    "title": "Refresh docs for local install",
+    "expected": "command"
+  },
+  {
+    "id": "route-20",
+    "split": "holdout",
+    "title": "Investigate production outage",
+    "expected": "claude"
+  },
+  {
+    "id": "route-21",
+    "split": "holdout",
+    "title": "Correct spelling in guide",
+    "expected": "command"
+  },
+  {
+    "id": "route-22",
+    "split": "holdout",
+    "title": "Handle breaking change in connector",
+    "expected": "claude"
+  },
+  {
+    "id": "route-23",
+    "split": "holdout",
+    "title": "Add a comment to the example",
+    "expected": "command"
+  },
+  {
+    "id": "route-24",
+    "split": "holdout",
+    "title": "Improve performance of audit search",
+    "expected": "claude"
+  }
+]

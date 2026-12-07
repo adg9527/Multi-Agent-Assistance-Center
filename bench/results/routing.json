@@ -1,0 +1,386 @@
+{
+  "python": "3.12.13",
+  "system": "Windows",
+  "dataset_sha256": "9418f21fea03dbc80870efdd6a58a87ae1145d56b5c794993af3ba955e57ede7",
+  "repetitions": 5,
+  "summary": {
+    "development": {
+      "cases": 16,
+      "baseline_correct": 8,
+      "policy_correct": 15,
+      "smart_routes": 9,
+      "median_us": 13.0,
+      "p95_us": 44.2
+    },
+    "holdout": {
+      "cases": 8,
+      "baseline_correct": 4,
+      "policy_correct": 7,
+      "smart_routes": 5,
+      "median_us": 15.7,
+      "p95_us": 26.8
+    }
+  },
+  "records": [
+    {
+      "id": "route-1",
+      "split": "development",
+      "title": "Correct README typo",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        55.0,
+        21.9,
+        12.7,
+        9.4,
+        44.2
+      ]
+    },
+    {
+      "id": "route-2",
+      "split": "development",
+      "title": "Fix deadlock on checkout",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        32.1,
+        15.6,
+        11.4,
+        9.8,
+        8.0
+      ]
+    },
+    {
+      "id": "route-3",
+      "split": "development",
+      "title": "Update changelog",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        12.8,
+        9.4,
+        7.3,
+        7.1,
+        7.2
+      ]
+    },
+    {
+      "id": "route-4",
+      "split": "development",
+      "title": "Investigate data loss during replay",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        12.6,
+        9.1,
+        8.1,
+        8.8,
+        8.7
+      ]
+    },
+    {
+      "id": "route-5",
+      "split": "development",
+      "title": "Rename an example file",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        9.7,
+        8.2,
+        7.0,
+        6.9,
+        6.9
+      ]
+    },
+    {
+      "id": "route-6",
+      "split": "development",
+      "title": "Plan architecture for tenant isolation",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        11.4,
+        9.9,
+        8.9,
+        8.7,
+        8.2
+      ]
+    },
+    {
+      "id": "route-7",
+      "split": "development",
+      "title": "Thanks for the review",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        9.8,
+        8.4,
+        7.7,
+        7.7,
+        7.4
+      ]
+    },
+    {
+      "id": "route-8",
+      "split": "development",
+      "title": "Plan rollback of schema changes",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        14.0,
+        25.5,
+        19.4,
+        16.7,
+        14.9
+      ]
+    },
+    {
+      "id": "route-9",
+      "split": "development",
+      "title": "Bump package version",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        14.6,
+        11.1,
+        10.4,
+        9.9,
+        10.3
+      ]
+    },
+    {
+      "id": "route-10",
+      "split": "development",
+      "title": "Audit security of session rotation",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        16.7,
+        13.8,
+        13.3,
+        13.0,
+        13.0
+      ]
+    },
+    {
+      "id": "route-11",
+      "split": "development",
+      "title": "Format sample payload",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        11.5,
+        10.7,
+        10.1,
+        9.9,
+        10.1
+      ]
+    },
+    {
+      "id": "route-12",
+      "split": "development",
+      "title": "Investigate memory leak in consumer",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        15.4,
+        14.3,
+        15.2,
+        14.2,
+        13.7
+      ]
+    },
+    {
+      "id": "route-13",
+      "split": "development",
+      "title": "Fix lint in tutorial",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        63.1,
+        41.5,
+        24.3,
+        23.8,
+        27.2
+      ]
+    },
+    {
+      "id": "route-14",
+      "split": "development",
+      "title": "Find root cause of stalled jobs",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        31.2,
+        28.3,
+        27.7,
+        28.9,
+        27.4
+      ]
+    },
+    {
+      "id": "route-15",
+      "split": "development",
+      "title": "Document supported platforms",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        44.7,
+        34.5,
+        29.8,
+        30.0,
+        59.8
+      ]
+    },
+    {
+      "id": "route-16",
+      "split": "development",
+      "title": "Migrate all tenant schemas",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        33.7,
+        23.9,
+        21.0,
+        17.4,
+        15.2
+      ]
+    },
+    {
+      "id": "route-17",
+      "split": "holdout",
+      "title": "Fix typo in help text",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        33.2,
+        19.9,
+        14.9,
+        13.0,
+        12.5
+      ]
+    },
+    {
+      "id": "route-18",
+      "split": "holdout",
+      "title": "Resolve race condition in billing",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        20.6,
+        16.4,
+        13.7,
+        13.8,
+        26.8
+      ]
+    },
+    {
+      "id": "route-19",
+      "split": "holdout",
+      "title": "Refresh docs for local install",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        35.0,
+        19.6,
+        16.8,
+        14.7,
+        14.2
+      ]
+    },
+    {
+      "id": "route-20",
+      "split": "holdout",
+      "title": "Investigate production outage",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        18.3,
+        15.7,
+        13.9,
+        14.1,
+        13.5
+      ]
+    },
+    {
+      "id": "route-21",
+      "split": "holdout",
+      "title": "Correct spelling in guide",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        21.0,
+        17.7,
+        16.0,
+        15.7,
+        16.0
+      ]
+    },
+    {
+      "id": "route-22",
+      "split": "holdout",
+      "title": "Handle breaking change in connector",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        16.3,
+        15.9,
+        13.8,
+        13.6,
+        22.4
+      ]
+    },
+    {
+      "id": "route-23",
+      "split": "holdout",
+      "title": "Add a comment to the example",
+      "expected": "command",
+      "baseline": "claude",
+      "actual": "command",
+      "microseconds": [
+        22.7,
+        17.9,
+        14.9,
+        14.8,
+        14.5
+      ]
+    },
+    {
+      "id": "route-24",
+      "split": "holdout",
+      "title": "Improve performance of audit search",
+      "expected": "claude",
+      "baseline": "claude",
+      "actual": "claude",
+      "microseconds": [
+        16.4,
+        14.9,
+        14.2,
+        14.0,
+        13.8
+      ]
+    }
+  ]
+}
