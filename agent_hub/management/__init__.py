@@ -21,6 +21,7 @@ import logging
 from typing import Any
 
 from ..config import Settings
+from ..usage import PriceBook, UsageLedger
 from .board import TaskBoard
 from .incidents import Incidents
 from .notify import Notifier
@@ -58,6 +59,7 @@ class Hub:
         self.outbox = Outbox(self.paths, settings, self.notifier)
         self.incidents = Incidents(self.paths)
         self.patrol = Patrol(self.paths, settings, self.outbox, self.incidents)
+        self.usage = UsageLedger(settings.state_dir / "usage.jsonl")
 
     # -- intake from the pipeline -------------------------------------------
     def record_task_result(self, task: dict[str, Any], result: dict[str, Any]) -> dict[str, Any] | None:
@@ -120,6 +122,7 @@ class Hub:
         outbox = self.outbox.stats()
         open_incidents = self.incidents.list_open()
         patrol_state = self.patrol._state("patrol", {}) or {}
+        usage = self.usage.summary(PriceBook.from_settings(self.settings))
 
         lines = [
             "== Agent Hub 管理大盘 ==",
@@ -129,6 +132,21 @@ class Hub:
                 outbox["pending"], outbox["sent"], outbox["failed"]),
             "未解决异常: %d 起" % len(open_incidents),
         ]
+        if usage["calls"]:
+            agents = usage["agents"]
+            line = "Token: 合计 %s（judge %s ｜ fast %s ｜ smart %s）" % (
+                f"{usage['totals']['total_tokens']:,}",
+                f"{agents['judge']['total_tokens']:,}",
+                f"{agents['fast']['total_tokens']:,}",
+                f"{agents['smart']['total_tokens']:,}",
+            )
+            if usage["priced"]:
+                line += " ｜ 成本 %.6f %s" % (
+                    usage["totals"]["cost"], usage["currency"])
+            lines.append(line)
+            if usage["baseline_available"]:
+                lines.append("估算节省: %.6f %s（全部走 smart 对照）" % (
+                    usage["savings"], usage["currency"]))
         if patrol_state.get("last_run"):
             from .store import human_age
 

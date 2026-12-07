@@ -19,6 +19,7 @@ from .. import topology
 from ..config import Settings
 from ..events import Task, now_iso, token_usage
 from ..mq import Publisher
+from ..usage import UsageLedger
 
 log = logging.getLogger(__name__)
 
@@ -90,6 +91,7 @@ def make_worker(
 ) -> Callable[[dict[str, Any], pika.spec.Basic.Deliver, pika.BasicProperties], None]:
     if handler is None:
         handler = build_handler(settings, model)
+    usage_ledger = UsageLedger(settings.state_dir / "usage.jsonl")
 
     # Imported lazily so the pipeline still runs when no management state exists.
     def _hub():
@@ -104,6 +106,22 @@ def make_worker(
         elapsed = time.perf_counter() - started
         if settings.worker_backend == "echo" and settings.worker_mock_delay:
             time.sleep(settings.worker_mock_delay)
+
+        usage = result.get("usage")
+        if isinstance(usage, dict) and usage:
+            model_name = settings.smart_model_name if model == topology.MODEL_CLAUDE else settings.fast_model_name
+            try:
+                usage_ledger.record(
+                    task_id=task.task_id,
+                    role="smart" if model == topology.MODEL_CLAUDE else "fast",
+                    model=model_name,
+                    usage=usage,
+                    event_id=str(task.event.get("event_id") or ""),
+                    title=str(task.event.get("title") or ""),
+                    attempt=task.attempt,
+                )
+            except OSError:
+                log.warning("usage ledger write failed", exc_info=True)
 
         # A handler that needs a human turns into a board card + pending decision.
         needs_human = bool(result.get("needs_human"))

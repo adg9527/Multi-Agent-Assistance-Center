@@ -66,6 +66,7 @@ docker compose exec fast python -m agent_hub.cli incidents list
 docker compose exec fast python -m agent_hub.cli status
 docker compose exec fast python -m agent_hub.cli board list
 docker compose exec fast python -m agent_hub.cli incidents list
+docker compose exec fast python -m agent_hub.cli usage
 ```
 
 ![管理大盘：3 张任务卡、3 份待决策方案、2 条待发通知、1 起未解决异常](docs/assets/status.png)
@@ -74,11 +75,42 @@ docker compose exec fast python -m agent_hub.cli incidents list
 
 两次真实模型运行都使用本地 Qwen3.5 4B。直接调用一次：README 拼写问题，CPU 冷启动 174.594 秒，判为 simple → command；首次 180 秒超时的尝试走了规则回退，未计入成功样本，该记录没有 usage 字段。完整 Compose 栈一次：安全审查事件，判题 18.934 秒判为 complex → claude，Worker 7.955 秒并标记需要人工处理；判题 188 tokens、Worker 144 tokens，合计 332 tokens，已写入原始记录。这里验证的是判题和分析接口，实际代码修改仍需其他执行器。[直接调用记录](bench/results/live.json) · [Compose 链路记录](bench/results/live-compose.json)
 
-判题与 Worker 的输出带上游返回的 `usage`（prompt/completion/total）。usage 为空时不写入，旧记录格式保持兼容，便于按成功任务累计 token 成本。
+判题与 Worker 的输出带上游返回的 `usage`（prompt/completion/total）；每次调用按 `task_id` 追加到 `$STATE_DIR/usage.jsonl`，汇总方式见下节。
 
 支持 Python 3.11 及以上。`uv sync --frozen` 安装锁定环境；也可用 `python -m pip install --require-hashes -r requirements.txt`。测试用 `python -m unittest discover`。CI 检查 Ruff、mypy、pytest、覆盖率及 Compose 冒烟。
 
 设置 `JEV_BACKEND=openai` 与 `WORKER_BACKEND=openai` 可使用兼容 Chat Completions 的模型进行判题和分析。Worker 发送来源、类型、标题与正文，返回摘要、建议动作及人工介入标志。真实模型实验入口是 `python -m bench.live`。[配置与实验步骤](docs/runbook.md) · [配置示例](.env.example)
+
+## Token 与成本
+
+每次模型调用都会把供应商返回的 `usage` 按 `task_id` 追加到 `$STATE_DIR/usage.jsonl`：判题记为 `judge`，轻量 Worker 记为 `fast`，复杂 Worker 记为 `smart`。配置每 100 万 token 的输入/输出价格后，可以同时看到 token 和成本：
+
+```sh
+docker compose -f docker-compose.yml -f compose.models.yml exec fast \
+  python -m agent_hub.cli usage --days 7
+```
+
+输出包括每个 Agent 的调用次数、输入/输出/合计 token 和实际成本，每个任务的 judge/fast/smart token、实际成本，以及“按相同 token 数全部走 smart”的对照成本与估算节省。`--json` 输出机器可读结果；`--days` 限制时间窗口。默认 echo + 规则判题没有模型 usage，只有启用模型后端并实际调用后才有记录。
+
+示例输出（token 来自一条 simple 和一条 complex 的真实模型调用；单价为示例值，不是供应商报价）：[原始汇总](bench/results/usage-two-tasks.json)
+
+```text
+agent   calls    prompt  completion     total  cost
+judge      2       299          73       372  0.000059
+fast       1        89          44       133  0.000013
+smart      1        90          59       149  0.000133
+合计         4       478         176       654  0.000206
+模型: judge=qwen3.5:4b ｜ fast=qwen3.5:4b ｜ smart=qwen3.5:4b
+
+- d8be7fdfc97f…  Fix README typo
+  judge 184 · fast 133 · 合计 317 · 成本 0.000042 · 全 smart 0.000139 · 省 0.000097
+- e7e7fef2cfb8…  Review a security change
+  judge 188 · smart 149 · 合计 337 · 成本 0.000164 · 全 smart 0.000164 · 省 0.000000
+
+实际成本 0.000206 USD · 轻量档承接 133 tokens · 全 smart 估算 0.000303 USD · 估算节省 0.000097 USD（32.1%）
+```
+
+`PRICE_JUDGE_INPUT`、`PRICE_FAST_INPUT`、`PRICE_SMART_INPUT` 及对应的 `*_OUTPUT` 按每 100 万 token 配置，`PRICE_CURRENCY` 仅用于显示。估算节省假设轻量档的 token 数在复杂档下不变；轻量档承接的 token 数会单独列出，实际节省取决于模型用量和定价。
 
 ## 项目边界
 

@@ -7,6 +7,7 @@
 | 人工工时、平均耗时 | 同类型、难度、质量门槛下分别记录实际操作分钟和接单至验收的经过时间 |
 | 完成率、首次通过率 | 最终验收通过数、首次即通过数分别除以全部发起任务数，保留失败与超时 |
 | 单个成功任务 token | 累加各角色、失败调用及重试的供应商 usage，除以成功任务数 |
+| 路由节省 | 实际成本与“相同 token 数全部走 smart”的对照成本之差；同时报告 fast 承接 token 数 |
 | 并行加速比 | 同任务集与资源约束下单 worker 墙钟耗时除以 N worker 耗时，另计审核与协调成本 |
 | 任务接管率 | 新执行者在预算内独立验收通过的交接数除以交接尝试数 |
 | Memory / RAG Recall@5 | 分开标注相关记忆与知识条目，每个查询的前五命中相关数除以全部相关数，再宏平均 |
@@ -31,7 +32,7 @@
 | Worker | 7.955 秒，`needs_human=true` |
 | Worker usage | prompt 90 / completion 54 / total 144 |
 
-Webhook、判题、执行和人工任务板交接在同一事件 ID 下完成，判题与 Worker 输出均携带供应商返回的 usage。样本量为 1，CPU 环境，不能外推为稳态延迟；token 数取决于模型服务对同一请求的计数。原始输出见 [live-compose.json](../bench/results/live-compose.json)。先前直接调用一次的记录（冷启动 174.594 秒、首次超时回退）见 [live.json](../bench/results/live.json)，两组条件不同，不可直接比较。
+Webhook、判题、执行和人工任务板交接在同一事件 ID 下完成，判题与 Worker 输出均携带供应商返回的 usage。样本量为 1，CPU 环境，不能外推为稳态延迟；token 数取决于模型服务对同一请求的计数。原始输出见 [live-compose.json](../bench/results/live-compose.json)。运行 `python -m agent_hub.cli usage` 可按 judge/fast/smart 和 task_id 复核 token 与成本汇总。先前直接调用一次的记录（冷启动 174.594 秒、首次超时回退）见 [live.json](../bench/results/live.json)，两组条件不同，不可直接比较。
 
 ## 后续对照实验
 

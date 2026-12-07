@@ -12,6 +12,7 @@ from ..config import Settings
 from ..events import Event, Task, new_id, now_iso
 from ..judge import Judge, apply_policy
 from ..mq import Publisher
+from ..usage import UsageLedger
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ class Decider:
         self._publisher = publisher
         self._judge = judge
         self._settings = settings
+        self._usage = UsageLedger(settings.state_dir / "usage.jsonl")
 
     def __call__(self, envelope: dict[str, Any], method: pika.spec.Basic.Deliver, props: pika.BasicProperties) -> None:
         event = Event.from_dict(envelope["event"])
@@ -42,6 +44,19 @@ class Decider:
             trace=[f"judged:{verdict.judge}", f"complexity:{verdict.complexity}"],
         )
         routing_key = topology.task_key(verdict.model, event.kind)
+
+        if verdict.usage:
+            try:
+                self._usage.record(
+                    task_id=task.task_id,
+                    role="judge",
+                    model=self._settings.jev_model,
+                    usage=verdict.usage,
+                    event_id=event.event_id,
+                    title=event.title,
+                )
+            except OSError:
+                log.warning("usage ledger write failed", exc_info=True)
 
         self._publisher.publish(
             topology.EX_TASKS,

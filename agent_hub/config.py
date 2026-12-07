@@ -57,6 +57,13 @@ def _env_bool(name: str, default: bool) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _env_price(name: str) -> float:
+    value = _env_float(name, 0.0)
+    if value < 0:
+        raise ValueError(f"{name} must be nonnegative, got {value!r}")
+    return value
+
+
 def _env_list(name: str, default: str = "") -> tuple[str, ...]:
     raw = os.environ.get(name, default)
     return tuple(item.strip() for item in raw.split(",") if item.strip())
@@ -121,6 +128,13 @@ class Settings:
     webhook_signing_key: str = ""
     webhook_per_minute: int = 0
     reasoning_effort: str = ""
+    price_judge_input: float = 0.0
+    price_judge_output: float = 0.0
+    price_fast_input: float = 0.0
+    price_fast_output: float = 0.0
+    price_smart_input: float = 0.0
+    price_smart_output: float = 0.0
+    price_currency: str = "USD"
 
 
 def load_settings() -> Settings:
@@ -151,6 +165,13 @@ def load_settings() -> Settings:
         webhook_signing_key=_env("WEBHOOK_SIGNING_KEY"),
         webhook_per_minute=_env_int("WEBHOOK_PER_MINUTE", 0),
         reasoning_effort=_env("MODEL_REASONING_EFFORT"),
+        price_judge_input=_env_price("PRICE_JUDGE_INPUT"),
+        price_judge_output=_env_price("PRICE_JUDGE_OUTPUT"),
+        price_fast_input=_env_price("PRICE_FAST_INPUT"),
+        price_fast_output=_env_price("PRICE_FAST_OUTPUT"),
+        price_smart_input=_env_price("PRICE_SMART_INPUT"),
+        price_smart_output=_env_price("PRICE_SMART_OUTPUT"),
+        price_currency=_env("PRICE_CURRENCY", "USD").strip() or "USD",
         worker_mock_delay=_env_float("WORKER_MOCK_DELAY", 0.2),
         gitlab_secret=_env("GITLAB_SECRET"),
         gitlab_bind_host=_env("GITLAB_BIND_HOST", "127.0.0.1"),

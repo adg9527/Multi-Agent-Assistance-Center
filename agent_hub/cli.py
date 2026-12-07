@@ -18,6 +18,7 @@ from .stages.decide import Decider
 from .stages.dispatch import Dispatcher
 from .stages.normalize import Normalizer
 from .stages.worker import make_worker
+from .usage import PriceBook, UsageLedger, render_summary
 
 log = logging.getLogger(__name__)
 
@@ -359,6 +360,19 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_usage(args: argparse.Namespace) -> int:
+    import json as _json
+
+    settings = load_settings()
+    ledger = UsageLedger(settings.state_dir / "usage.jsonl")
+    summary = ledger.summary(PriceBook.from_settings(settings), days=args.days)
+    if args.json:
+        print(_json.dumps(summary, ensure_ascii=False, indent=2))
+        return 0
+    print(render_summary(summary, limit=args.limit))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agent-hub", description="email/gitlab -> RabbitMQ -> JEV -> workers")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -469,6 +483,12 @@ def _add_management_parsers(sub) -> None:
 
     p = sub.add_parser("status", help="management dashboard")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("usage", help="token usage and cost by agent and task")
+    p.add_argument("--days", type=int, default=0, help="only include the last N days (0 = all)")
+    p.add_argument("--limit", type=int, default=10, help="tasks to show (0 = all)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_usage)
 
 
 def main(argv: list[str] | None = None) -> int:
