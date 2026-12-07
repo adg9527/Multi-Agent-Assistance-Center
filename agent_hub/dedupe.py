@@ -48,5 +48,9 @@ class DedupeStore:
         self._save()
         return False
 
+    def contains(self, key: str) -> bool:
+        timestamp = self._seen.get(key)
+        return timestamp is not None and time.time() - timestamp < self._ttl
+
     def __len__(self) -> int:
         return len(self._seen)
